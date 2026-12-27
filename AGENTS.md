@@ -15,8 +15,6 @@ It calls the command `rex` (86). The skill of Rex alone (60): each agent learns 
 | A pane in which he goes to another agent | It is the pane of that one from then on | 80. It stays that of the first (40): the key then leads to another agent than it names |
 
 - Rex keeps a pane whose program failed at its start, by `--keep-open`, so that a person can read why. `rex block call process` tells it by `last_exit`.
-- `check.py` plays on the real furb and the real Rex, each story in a server of its own.
-- A session that no app shows has panes of 80 by 25 cells, whatever its layout says, until `rex block call resize`.
 
 ## One name for a session and its pane
 
@@ -43,13 +41,10 @@ The window tells Rex by OSC 7577 how it is opened again. Rex does that only by a
 - `open_session()` asks furb first for the past of that name, since furb knows the older ones and says it when the word fits none (88). To open at once (40) shows the fault to the person alone.
 - `hand_on()` waits for `I have it` (90). A pane that closes once the words are sent (20) can leave work that nobody has. What still runs refuses it, unless `leave=True` (85): a session with a server could else never hand its work on.
 - The pane closes by `/close_pane`, given with `about="/"`: each window closes its own, and one with a draft stays and says so (88). By `$REX_BLOCK` of the agent (15): that is the pane in which the daemon began.
-- With no `side`, `pane()` cuts a window of 110 columns, and else opens a tab (87). Always at the right (35): two of them left him 28 columns to type in.
 - A pane has the environment of a login, so `opens()` gives it `FURB_HOME` and `FURB_ROOT` when they are set, and `brings()` names furb by its whole path. Else a test opens a session in the real home of the person.
 
 ## What Rex takes from a program, seen on 1.0.1
 
 - The status by OSC 7501 shows in the list of sessions and at a tab that is not in front, and macOS tells it by a setting of Rex. The window asks `OSC 7501 ; ?` at its start, and calls by OSC 9 and a bell only where no answer came (90): both always (20) tell one question twice.
 - `rex block call -s S -b B program_status` gives what a program reports. Try it with `working` alone: `blocked` can bring a notice to the person.
-- Nothing gives a program an icon of its own: `app=` picks one of those compiled into Rex.
 - A probe goes behind `check/door.py` of furb, with `rex server run &` first, at its usual place, which alone `rex config` asks: `REX_SERVER` names the Rex of the person in each command of an agent, whatever `HOME` says, and `rex server stop` closes all his panes. `rex new NAME --shell=none --json -- PROGRAM` begins a session there: `/usr/bin/login` may not run.
-- `rex events` tells a new label by `session_view_changed`, which does not hold it: `rex window list -s BLOCK --json` gives the labels of all tabs and panes in one call.

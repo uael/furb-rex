@@ -21,7 +21,7 @@ class Pane:
     return call("bash", line, stdin, timeout, me.cwd, None if made else (0,), made=made or Out, show=show)
 
 def pane(command: str = "", side: typing.Literal["", "right", "left", "above", "below", "tab"] = "", focus=False, label=""):
-  """Run a command, or a shell with none, in a pane beside the window that shows you, for a Pane p. With no side it stands at the right while the window keeps room to read, else in a tab. With focus it takes the keys of the person. close() it once nobody needs it. A report at an hour is a timer that calls this."""
+  """Run a command, or a shell with none, in a pane beside the window that shows you, for a Pane p. With no side it stands at the right while the window keeps room to read, else in a tab. With focus it takes the keys of the person. close() it once nobody needs it. schedule() can call it for a report at an hour."""
   return call("look", "rex", "runs", [command, me.name, side, focus, label], made=Pane)
 
 async def open_session(name: str, folder="", model="", focus=True):

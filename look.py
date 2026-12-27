@@ -39,7 +39,9 @@ def opens(words, beside="", side="", focus=False, label="", folder=".", below=Fa
   if not side: side = "right" if of(beside, "size").get("columns", 0) >= WIDE else "tab"
   at = ["run", *(["-s", beside] if beside else [])] if side == "tab" or not beside else ["split", "-s", beside, "-b", beside, "--split=" + side]
   moved = ["--env=" + name for name in ("FURB_HOME", "FURB_ROOT") if os.environ.get(name)]  # a pane begins with the environment of a login
-  return [rex(*at, "--cwd=" + os.path.abspath(folder), "--focus=" + str(bool(focus)).lower(), *["--label=" + label] * bool(label), *["--keep-open"] * stays, *moved, *(["--", *words] if words else [])).strip(), at[0] == "run"]
+  pane = rex(*at, "--cwd=" + os.path.abspath(folder), "--focus=" + str(bool(focus)).lower(), *["--label=" + label] * bool(label), *["--keep-open"] * stays, *moved, *(["--", *words] if words else [])).strip()
+  if at[0] == "run" and label: rex("window", "rename", "-s", pane, "--", next(one["window_id"] for one in panes(pane) if one["block_id"] == pane), label)  # else its tab has none
+  return [pane, at[0] == "run"]
 
 def brings(session, name, folder, beside, focus):
   """[the pane in which a person sees this session, whether it is a new tab]: the one that it has, or else a new one."""

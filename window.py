@@ -30,6 +30,7 @@ def keeps(id, value):
   if me.notes.get(f"rex.{id}") != value: note(f"rex.{id}", value)
 
 def asks(**line):
+  is_past("rex")
   if its.ends: return notice(f"Rex cannot do it: {its.why}", "bad", 20)
   its.say(**line)
 
@@ -56,7 +57,7 @@ def beside():
   at = v.name == "Sessions" and v.here() and v.here().name
   if not at and stands.get(view.id, {}).get("by") not in stands:
     show_view("Sessions", at=next((s["id"] for s in stands.values() if s["by"] == view.id and s["does"] != "ended"), ""))
-    return notice("Choose a session: ctrl+o opens it in a pane")
+    return notice("Choose a session: ctrl+o opens it in a pane", stay=20, of="rex")
   keys.on = ""
   opens(next(s for s in [*stands.values(), *(given("sessions", 20, folder=None, ended=True) or [])] if s["id"] == (at or view.id)))
 

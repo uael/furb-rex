@@ -31,7 +31,7 @@ stories = {
 {BEGINS.replace("NAMES", "['roof']")}
 $ rex block rename -s $1 $1 roof
 {labels("roof2")}
-wait 4
+wait 12
 $ rex block rename -s $1 $1 roof
 wait 1
 {labels("roof2")}
@@ -67,19 +67,24 @@ see/20 It ended with 3
 see/20 got door
 {KEYS}
 holds ! echo '{{"close": 1}}' | REX_BLOCK=$1 python3 "$FURB_HOME/kits/rex/look.py"
-{labels("shop")}""", ("str(bool(focus)).lower()", '"true"'), ("== os.getpgid(os.getppid())", "!= 0")),
+{labels("shop")}
+run await pane('sleep 60', 'tab', label='logs')
+{labels("logs")}""", ("str(bool(focus)).lower()", '"true"'), ("== os.getpgid(os.getppid())", "!= 0"), ('== "run" and label', '== "tab"')),
   "opens": (f"""rex window 9 | One key opens an agent beside the window or goes to its pane, and an agent opens a session by its name, also by an older one
 {START}
 {BEGINS.replace("NAMES", "('roof', 'loft')")}
 wait 1
-$ rex send-key -s $1 -b $1 ctrl+o ctrl+o
+$ rex send-key -s $1 -b $1 ctrl+o
+holds/20 rex capture -s $1 -b $1 | grep 'Choose a session'
+$ rex send-key -s $1 -b $1 ctrl+o
+holds/4 ! rex capture -s $1 -b $1 | grep 'Choose a session'
 holds/20 rex block ls -s $1 --json | grep '"roof"'
 $ rex send-key -s $1 -b $1 ctrl+o ctrl+o
 wait 5
 do {{"do": "name", "in": "loft", "name": "attic"}}
 run await open_session('loft')
 holds/20 rex block ls -s $1 --json | grep '"attic"'
-holds test $(rex block ls -s $1 --json | grep -c '"roof"') = 1""", ("if (at := shows_furb(pane)) and", "if None and")),
+holds test $(rex block ls -s $1 --json | grep -c '"roof"') = 1""", ("if (at := shows_furb(pane)) and", "if None and"), ('is_past("rex")', "pass")),
   "hands-on.panes": (f"""rex window 9 | A pane closes once another session has its work, and stays while that one asks or a draft stands in it
 {START}
 {BEGINS.replace("NAMES", "['loft']")}
