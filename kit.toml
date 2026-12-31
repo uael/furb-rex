@@ -1,8 +1,8 @@
-title = "Rex panes"
-about = "Panes of Rex, the terminal: a key opens an agent beside your window, and agents open a server, an editor or a session that you see and type in."
+title = "Rex"
+about = "Opens your agents in panes of the terminal Rex. Ctrl+O puts one beside your window. Agents can also run a server, an editor or a session in a pane, where you see it and type."
 
 [settings.agents]
 title = "Agents opened in panes"
 type = "list of texts"
 default = []
-about = """The agents whose pane opens by itself beside your window, such as ["window", "kits"]. One that you close stays closed until you open it by ctrl+o."""
+about = """The agents whose pane opens by itself beside your window, such as ["tests", "docs"]. One that you close stays closed until you open it by ctrl+o."""

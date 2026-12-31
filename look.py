@@ -2,7 +2,7 @@
 import fcntl, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 
 HERE = os.environ.get("REX_BLOCK", "")  # the pane of a window. The daemon has it too, for the pane in which it once began, which says nothing
-WIDE, TALL = 110, 36  # a pane with fewer columns or rows is not cut in two, since nobody could read there
+WIDE, TALL = 110, 36
 NOBODYS = re.compile(r"shell|(Block|Window) [0-9a-f]{8}")  # what Rex calls a pane or a tab that has no name
 
 def rex(*words, ok=(0,)):
@@ -87,7 +87,7 @@ def trusts():
     puts(had + RULES.replace("~", "~" if (home + "/").startswith(os.path.realpath(os.path.expanduser("~")) + "/") else home))
     why = back()[1]
     if why: puts(had)
-  if not command[0]: raise ValueError("take a newer furb, which tells Rex how it comes back")
+  if not command[0]: raise ValueError("Rex did not hear from this window how to open it again. Close furb and start it again in this pane, or take a newer Rex")
   if why: raise ValueError(" ".join(command) + ": " + WHY.get(why, why.replace("_", " ")))
   emit(back=path)
 

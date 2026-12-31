@@ -1,4 +1,4 @@
-"""The stories of the kit rex, on the real Rex. In the folder of furb: PYTHONPATH=check python kits/rex/check.py [NAME]"""
+"""The stories of the kit rex, on the real Rex. In the folder of furb: PYTHONPATH=check uv run -q --no-project -p 3.14 python -B ../furb-rex/check.py [NAME]"""
 import pathlib, shutil, sys
 import door  # first: with none, `rex` is the Rex of who runs this, and a play once closed all his panes
 from play import prove
@@ -8,6 +8,10 @@ if not shutil.which("rex"): sys.exit("no command rex is here, and these stories 
 def labels(name):
   """Rex shows this name at the tab and at its one pane."""
   return f"""holds/20 test $(rex window list -s $1 --json | grep -c '"label": "{name}"') = 2"""
+
+def clicks(words, line="", button=0):
+  """A press on these words, in the first row with them or with that line."""
+  return f"""$ rex capture -s $1 -b $1 | awk '/{line or words}/ {{ x = index($0, "{words}") + 1; printf "\\033[<{button};%d;%dM\\033[<{button};%d;%dm", x, NR, x, NR; exit }}' | rex send -s $1 -b $1"""
 
 # A window of furb in a pane that had a name before. For its kit Rex takes its time, as on a full machine, and `calls` holds what it asked.
 START = r"""
@@ -70,10 +74,14 @@ holds ! echo '{{"close": 1}}' | REX_BLOCK=$1 python3 "$FURB_HOME/kits/rex/look.p
 {labels("shop")}
 run await pane('sleep 60', 'tab', label='logs')
 {labels("logs")}""", ("str(bool(focus)).lower()", '"true"'), ("== os.getpgid(os.getppid())", "!= 0"), ('== "run" and label', '== "tab"')),
-  "opens": (f"""rex window 9 | One key opens an agent beside the window or goes to its pane, and an agent opens a session by its name, also by an older one
+  "opens": (f"""rex window 9 | A right click opens a session beside the window, one key opens an agent there or goes to its pane, and an agent opens a session by its name, also by an older one
 {START}
-{BEGINS.replace("NAMES", "('roof', 'loft')")}
+{BEGINS.replace("NAMES", "('roof', 'loft', 'barn')")}
 wait 1
+{clicks("barn", button=2)}
+holds/20 rex capture -s $1 -b $1 | grep 'Open in a pane'
+{clicks("Open in a pane")}
+holds/20 rex block ls -s $1 --json | grep '"barn"'
 $ rex send-key -s $1 -b $1 ctrl+o
 holds/20 rex capture -s $1 -b $1 | grep 'Choose a session'
 $ rex send-key -s $1 -b $1 ctrl+o
@@ -84,7 +92,7 @@ wait 5
 do {{"do": "name", "in": "loft", "name": "attic"}}
 run await open_session('loft')
 holds/20 rex block ls -s $1 --json | grep '"attic"'
-holds test $(rex block ls -s $1 --json | grep -c '"roof"') = 1""", ("if (at := shows_furb(pane)) and", "if None and"), ('is_past("rex")', "pass")),
+holds test $(rex block ls -s $1 --json | grep -c '"roof"') = 1""", ("if (at := shows_furb(pane)) and", "if None and"), ('is_past("rex")', "pass"), ('"goes", "near"', '"goes"')),
   "hands-on.panes": (f"""rex window 9 | A pane closes once another session has its work, and stays while that one asks or a draft stands in it
 {START}
 {BEGINS.replace("NAMES", "['loft']")}
@@ -102,11 +110,11 @@ $ mkdir -p "$HOME/.config/rex" && echo 'rex.bind("ctrl+b>c", "client.tab.new")' 
 {START.replace("--restore=false >/dev/null 2>&1 &", ">/dev/null 2>&1 & echo $! > server")}
 holds/30 {ASKED}
 wait 1
-$ rex capture -s $1 -b $1 | awk '/Open furb again/ {{ x = index($0, "  no") + 3; printf "\\033[<0;%d;%dM\\033[<0;%d;%dm", x, NR, x, NR }}' | rex send -s $1 -b $1
+{clicks("no", "Open furb again")}
 {ANEW}
 wait 5
 holds ! {ASKED}
-$ rex send -s $1 -b $1 /reopen; rex send-key -s $1 -b $1 enter
+$ rex send -s $1 -b $1 /reopen_after_restart; rex send-key -s $1 -b $1 enter
 holds/20 rex block call -s $1 -b $1 program_resume_records | grep '"trusted"'
 holds test $(grep -c '^rex' "$HOME/.config/rex/init.lua") = 4
 holds/20 test "$(grep -c '"resume"' "$HOME"/Library/App*/rex/servers/*/snapshot/blocks/*/*/state.json)" = 1

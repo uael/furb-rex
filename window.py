@@ -61,7 +61,7 @@ def beside():
   keys.on = ""
   opens(next(s for s in [*stands.values(), *(given("sessions", 20, folder=None, ended=True) or [])] if s["id"] == (at or view.id)))
 
-@menu("goes")
+@menu("goes", "near")
 def _(id): return [("open in a pane", lambda: opens(stands[id]))] if id in stands else []
 
 @command
@@ -76,12 +76,12 @@ def again_(below):
   if "asks" not in told or me.notes.get("rex.back"): return below()
   return column(text(("  Open furb again when Rex restarts?  ", "dim"), ("yes, add it to init.lua", "link", "rex_back yes"), "  ", ("no", "link", "rex_back no")), below())
 
-@press("rex_back", tip="click to answer. /reopen does it later")
+@press("rex_back", tip="click to answer. /reopen_after_restart does it later")
 def _(said):
   told.pop("asks", 0)
-  reopen() if said == "yes" else keeps("back", "no")
+  reopen_after_restart() if said == "yes" else keeps("back", "no")
 
 @command
-def reopen():
+def reopen_after_restart():
   """Let Rex open furb again in its panes after a restart, by rules in its init.lua"""
   asks(back=1)
