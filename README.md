@@ -2,6 +2,8 @@
 
 Opens your agents in panes of the terminal Rex. Ctrl+O puts one beside your window. Agents can also run a server, an editor or a session in a pane, where you see it and type.
 
+<img src="window.webp" width="760" alt="Two panes of Rex. On the left somebody asks why a page is slow. On the right is the reader that the agent began for it.">
+
 It's a kit for [furb](https://github.com/uael/furb). In a session, type:
 
 ```

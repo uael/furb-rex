@@ -14,7 +14,7 @@ def heard(line):
   if "back" in line: keeps("back", "yes"); notice(f"Rex opens furb again here after a restart, by the rules in {line['back']}", stay=20)
   if "why" in line: notice(f"Rex did not do it: {line['why']}", "bad", 20)
 
-its = Program("look.py", heard)  # which ends at once in a window that stands in no pane of Rex
+its = Program("", heard, "python3", "-B", f"{me.kits['rex']['folder']}/look.py")  # where he sits
 
 def named(why):
   """The session has the name that he wrote in Rex, or another one when somebody has that: its next state tells the pane. Refused, it keeps its own, and the pane gets it back."""

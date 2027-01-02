@@ -1,12 +1,12 @@
 """rex: what both sides ask of `rex`, the command of the terminal Rex. As a program beside a window it keeps one name for the pane and its session, and opens others."""
 import fcntl, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 
-HERE = os.environ.get("REX_BLOCK", "")  # the pane of a window. The daemon has it too, for the pane in which it once began, which says nothing
+HERE = os.environ.get("REX_BLOCK", "")  # the pane of a window, or of where the daemon began
 WIDE, TALL = 110, 36
 NOBODYS = re.compile(r"shell|(Block|Window) [0-9a-f]{8}")  # what Rex calls a pane or a tab that has no name
 
-def rex(*words, ok=(0,)):
-  try: got = subprocess.run(["rex", *words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=9, universal_newlines=True)
+def rex(*words, ok=(0,), said=""):
+  try: got = subprocess.run(["rex", *words], input=said, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=9, universal_newlines=True)
   except FileNotFoundError: raise ValueError("no command rex is here: Rex, the terminal, brings it")
   except subprocess.TimeoutExpired: raise ValueError("rex %s had no answer within 9 seconds" % words[0])
   if got.returncode not in ok: raise ValueError(got.stderr.strip().split("\n")[0] or "rex %s ended with %d" % (words[0], got.returncode))
@@ -26,7 +26,7 @@ def shows_furb(pane):
 
 def window(name, folder="."):
   """The pane in which a person sees the session of this name, which works in or below the folder of that window."""
-  for pane in re.findall(rf"(?m)(block:\S+) +\S+ +{re.escape(name)} +\S+ +\S+$", rex("block", "ls", "-A", "--short=false")):  # its JSON tells of one session alone, and a call for each of 20 took too long on a full machine
+  for pane in re.findall(rf"(?m)(block:\S+) +\S+ +{re.escape(name)} +\S+ +\S+$", rex("block", "ls", "-A", "--short=false")):
     if (at := shows_furb(pane)) and (os.path.realpath(folder) + "/").startswith(at.rstrip("/") + "/"): return pane
   return ""
 
@@ -39,17 +39,17 @@ def opens(words, beside="", side="", focus=False, label="", folder=".", below=Fa
   if not side: side = "right" if of(beside, "size").get("columns", 0) >= WIDE else "tab"
   at = ["run", *(["-s", beside] if beside else [])] if side == "tab" or not beside else ["split", "-s", beside, "-b", beside, "--split=" + side]
   moved = ["--env=" + name for name in ("FURB_HOME", "FURB_ROOT") if os.environ.get(name)]  # a pane begins with the environment of a login
-  pane = rex(*at, "--cwd=" + os.path.abspath(folder), "--focus=" + str(bool(focus)).lower(), *["--label=" + label] * bool(label), *["--keep-open"] * stays, *moved, *(["--", *words] if words else [])).strip()
+  pane = rex(*at, "--cwd=" + os.path.abspath(folder), "--focus=" + str(bool(focus)).lower(), *["--label=" + label] * bool(label), *["--keep-open"] * stays, *moved, *(["--", *words] if words else ["--", os.environ.get("SHELL", "sh")] * (at[0] == "run"))).strip()  # a tab wants one
   if at[0] == "run" and label: rex("window", "rename", "-s", pane, "--", next(one["window_id"] for one in panes(pane) if one["block_id"] == pane), label)  # else its tab has none
   return [pane, at[0] == "run"]
 
 def brings(session, name, folder, beside, focus):
   """[the pane in which a person sees this session, whether it is a new tab]: the one that it has, or else a new one."""
   with open(os.path.join(tempfile.gettempdir(), "furb-rex"), "w") as one:
-    fcntl.flock(one, fcntl.LOCK_EX)  # two windows can want the same one at the same moment
+    fcntl.flock(one, fcntl.LOCK_EX)
     if not (pane := window(name, folder)):
       made, end = opens([shutil.which("furb") or "furb", session], beside, "", focus, name, folder, below=True, stays=False), time.monotonic() + 5
-      while not shows_furb(made[0]) and time.monotonic() < end: time.sleep(0.1)  # before furb runs in it, the next who wants this session would find no window and open a second one
+      while not shows_furb(made[0]) and time.monotonic() < end: time.sleep(0.1)
       return made
     if focus and pane != HERE: rex("focus", "-s", pane, pane)
     return [pane, False]
@@ -100,7 +100,30 @@ def offers():
       if command[0]: return command[0] == "furb" and why == "no_rule" and "resume.trust.furb" not in rules()[1] and emit(asks=True)
     except ValueError: pass  # Rex had no answer, or his init.lua has a mistake
 
-def runs(command, name, side, focus, label): return opens(["sh", "-c", command] if command else [], window(name), side, focus, label)[:1]
+# What a verb of an agent does. It goes by here and never by his bash(), which a wall can keep from the socket of Rex.
+
+def own(name): return os.path.join(os.environ["FURB_HOME"], "sessions", os.environ["FURB_SESSION"], "tmp", name)
+
+def once(mark):
+  """furb asks again for what was on its way when it was killed, and nobody types or opens that twice."""
+  try: open(own(".rex " + mark), "x").close()
+  except FileExistsError: raise ValueError("furb ended while this was on its way to Rex. Look at screen() before you do it again")
+
+def runs(mark, command, name, side, focus, label):
+  once(mark)
+  made = opens(["sh", "-c", command] if command else [], window(name), side, focus, label)[:1]
+  open(own(made[0]), "a").close()  # ended() waits for the code there
+  subprocess.Popen(["sh", "-c", 'code=$(rex wait --json -s "$1" "$1"); echo "${code:-lost}" > "$0"', own(made[0]), made[0]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+  return made
+def reads(pane): return ["pane " + pane, rex("capture", "-s", pane, "-b", pane, "--trim", "--unwrap")]  # an id finds its session too, wherever a person moved it
+def types(mark, pane, text, *keys):
+  once(mark)
+  for at in range(0, len(text), 200000): rex("send", "-s", pane, "-b", pane, said=text[at:at + 200000])  # Rex takes 1 MiB at once
+  if keys: rex("send-key", "-s", pane, "-b", pane, *keys)
+def closes(pane): rex("block", "close", "-s", pane, pane)
+def desktop(what):
+  path = os.path.abspath(os.path.expanduser(what))
+  rex("open", what if "://" in what or re.match(r"[a-zA-Z][\w+.-]+:", what) and not os.path.exists(path) else path)
 def shows(session, name, folder, by, focus): return brings(session, name, folder, window(by), focus)[:1]
 
 # Beside a window: each side says a line of JSON.
@@ -112,21 +135,21 @@ seen, names, alone = {}, set(), threading.Lock()  # what stood at the pane and a
 def emit(**line): print(json.dumps(line) + "\n", end="", flush=True)  # one write, since two threads speak
 
 def here():
-  """Whether the window runs in this pane now. The variable alone does not say so: all that began in a pane has it, also a window in a terminal of its own."""
+  """Whether the window runs in this pane now: all that began in a pane has the variable."""
   return (of(HERE, "process").get("foreground") or {}).get("pid") == os.getpgid(os.getppid())
 
 def labels(id="", name="", others=None):
-  """Bring the session, its pane, and the tab that the pane has alone, to one name. What he wrote there since the last look is news. What the kit wrote there, or what is the name already, is none.
-  With others the session has only the name that furb gave it: at the first look it takes that of the pane, unless one of these others left it there."""
-  with alone:  # a look of the other thread while Rex still renames would take that for his word
+  """Bring the session, its pane, and a tab with that pane alone to one name. A label that the kit did not write is news.
+  With others furb gave the name: the first look takes that of the pane, unless one of these others left it."""
+  with alone:  # else a look of the other thread would take a rename under way for his word
     was = dict(its)
-    if name: its.update(id=id, name=" ".join(name.split())[:128].strip())  # Rex trims a label, and takes no longer one
+    if name: its.update(id=id, name=" ".join(name.split())[:128].strip())
     now = json.loads(rex("window", "list", "-s", HERE, "--json"))
     tab, blocks = next((tab, blocks) for tab in now["windows"] for blocks in [[one for layer in tab["layers"] for one in layer["blocks"]]] if any(one["block_id"] == HERE for one in blocks))
     at = {"block": next(one["label"] for one in blocks if one["block_id"] == HERE), **({"window": tab["label"]} if len(blocks) == 1 else {})}
     before = at["block"]
     his = next((label for what, label in at.items() if not NOBODYS.fullmatch(label) and label not in (was["name"], its["name"], seen.get(what, label if others is None or label in others else ""))), "")
-    if not its["name"]: return now["session_id"]
+    if not its["name"] or "FURB_LENT" in os.environ: return now["session_id"]
     if {*at.values()} == {its["name"]} or here():  # else another window has the pane now, and what stands there is of that one
       if his: emit(label=his, id=was["id"] or its["id"])
       if his and was["id"] in ("", its["id"]): its["name"] = his
@@ -139,7 +162,7 @@ def labels(id="", name="", others=None):
 def watch():
   while True:
     try: follows()
-    except (ValueError, LookupError, StopIteration): pass  # Rex had no answer, as on a full machine
+    except (ValueError, LookupError, StopIteration): pass  # Rex had no answer
     for one in ears: one.kill()
     time.sleep(1)
 

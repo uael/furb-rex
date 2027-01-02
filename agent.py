@@ -1,5 +1,9 @@
 """rex: runs a command or a session of furb in a pane of Rex, his terminal, where a person sees it and types, and opens files on his desktop."""
-import shlex
+
+def _once(name, *words, **more): me.rex = vars(me).get("rex", 0) + 1; return call("look", "rex", name, [f"{me.rex} {loop.time()}", *words], **more)
+def _code(_, said, *more):
+  if not (code := re.search(r'(?:^|"exit_code":\s*)(\d+)', said)): raise Refused("Rex ended before that command did, so nobody knows its code")
+  return int(code[1])
 
 class Pane:
   """A pane, by its id. It outlives you and furb."""
@@ -7,22 +11,19 @@ class Pane:
   def __repr__(self): return f"Pane({self.id!r})"
   def screen(self, show=None):
     """What it shows, with what scrolled away. You read its last 60 lines, or what show picks."""
-    return self._rex("capture {} --trim --unwrap", show=show or span(-60))
-  def type(self, text, enter=True): return self._rex("send {}" + " && rex send-key {} enter" * enter, text)
+    return call("look", "rex", "reads", [self.id], made=Out, show=show or span(-60))
+  def type(self, text, enter=True): return _once("types", self.id, text, *["enter"] * enter)
   def press(self, *keys):
     """Press keys there, such as "ctrl+c"."""
-    return self._rex("send-key {} " + shlex.join(keys))
-  def close(self): return self._rex("block close {}", at="-s {0} {0}")
+    return _once("types", self.id, "", *keys)
+  def close(self): return call("look", "rex", "closes", [self.id])
   def ended(self, timeout=3600):
-    """The exit code of its command, once that ended."""
-    return self._rex("wait --json {}", at="-s {0} {0}", timeout=timeout, made=_code)
-  def _rex(self, line, stdin="", at="-s {0} -b {0}", timeout=30, made=None, show=None):
-    line = "rex " + line.replace("{}", at.format(shlex.quote(self.id)))  # an id finds its session too, wherever a person moved it
-    return call("bash", line, stdin, timeout, me.cwd, None if made else (0,), made=made or Out, show=show)
+    """The exit code of what runs there, once that ended."""
+    return call("bash", f'cd "$TMPDIR"; [ -e {self.id} ] || {{ echo "pane() of this session did not open that one in the last week: see its screen()"; exit 1; }}; until [ -s {self.id} ]; do sleep 0.3; done; cat {self.id}', "", timeout, me.cwd, (0,), made=_code)
 
 def pane(command: str = "", side: typing.Literal["", "right", "left", "above", "below", "tab"] = "", focus=False, label=""):
   """Run a command, or a shell with none, in a pane beside the window that shows you, for a Pane p. With no side it stands at the right while the window keeps room to read, else in a tab. With focus it takes the keys of the person. close() it once nobody needs it. schedule() can call it for a report at an hour."""
-  return call("look", "rex", "runs", [command, me.name, side, focus, label], made=Pane)
+  return _once("runs", command, me.name, side, focus, label, made=Pane)
 
 async def open_session(name: str, folder="", model="", focus=True):
   """Open a session of furb for a person in a pane with its name: one that was before, by its name, an older one or its id, or with a folder a new one that works there. It takes words at once."""
@@ -43,8 +44,4 @@ async def hand_on(session: str, work: str, leave=False):
 
 def open_on_desktop(what: str):
   """Open a file, an image or an address on the computer where the person sits, wherever furb runs."""
-  return bash(f"rex open {shlex.quote(what)}", timeout=60)
-
-def _code(_, text, *more):
-  if not (found := re.search(r'"exit_code":\s*(\d+)', text)): raise Refused(text.strip())
-  return int(found[1])
+  return call("look", "rex", "desktop", [what])

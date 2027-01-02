@@ -1,6 +1,6 @@
 """The stories of the kit rex, on the real Rex. In the folder of furb: PYTHONPATH=check uv run -q --no-project -p 3.14 python -B ../furb-rex/check.py [NAME]"""
 import pathlib, shutil, sys
-import door  # first: with none, `rex` is the Rex of who runs this, and a play once closed all his panes
+import door  # first: else `rex` is that of who runs this, and a play can close his panes
 from play import prove
 
 if not shutil.which("rex"): sys.exit("no command rex is here, and these stories hold on the real one alone")
@@ -13,7 +13,7 @@ def clicks(words, line="", button=0):
   """A press on these words, in the first row with them or with that line."""
   return f"""$ rex capture -s $1 -b $1 | awk '/{line or words}/ {{ x = index($0, "{words}") + 1; printf "\\033[<{button};%d;%dM\\033[<{button};%d;%dm", x, NR, x, NR; exit }}' | rex send -s $1 -b $1"""
 
-# A window of furb in a pane that had a name before. For its kit Rex takes its time, as on a full machine, and `calls` holds what it asked.
+# A window of furb in a pane that had a name. Rex is slow for its kit, as on a full machine, and `calls` holds what it asked.
 START = r"""
 $ mkdir slow && printf '#!/bin/sh\necho "$*" >> "%s/calls"\n"%s" "$@"; code=$?\nsleep 0.5\nexit $code\n' "$PWD" "$(command -v rex)" > slow/rex && chmod +x slow/rex
 $ rex server run --restore=false >/dev/null 2>&1 &
@@ -49,6 +49,13 @@ $ rex send -s $1 -b $1 '/new' && rex send-key -s $1 -b $1 enter
 {labels("main")}
 wait 4
 {labels("main")}""", ("label if others is None or label in others else", "label if 1 else"), ('if not line["row"] and', "if None and"), ('send("name", line["id"], then=lambda _, why: named(why), name=line["label"])', "pass")),
+  "lent": (f"""rex window 9 | A lent window leaves the name of its pane as it is
+{START.replace(" sh\n", " FURB_LENT=1 sh\n").replace(labels("shop"), "")}
+holds/30 rex capture -s $1 -b $1 | grep 'What should we work on'
+wait 4
+wait 4
+$ :
+holds test $(rex window list -s $1 --json | grep -c '"label": "shop"') = 1""", ('or "FURB_LENT" in os.environ', "")),
   "agents": (f"""rex window 9 | The agents that he names in a setting open below each other beside his window and take no key, and one that he closed stays closed
 {START}
 do {{"do": "set", "name": "kits.rex.agents", "value": ["door"], "place": "person"}}
@@ -70,15 +77,19 @@ run p = await pane('read x; echo got $x; exit 3', label='build')\\nawait p.type(
 see/20 It ended with 3
 see/20 got door
 {KEYS}
+run p = await pane('', 'tab')\\nawait p.type('exit 7')\\nprint('The shell ended with', await p.ended())
+see/20 The shell ended with 7
 holds ! echo '{{"close": 1}}' | REX_BLOCK=$1 python3 "$FURB_HOME/kits/rex/look.py"
 {labels("shop")}
 run await pane('sleep 60', 'tab', label='logs')
-{labels("logs")}""", ("str(bool(focus)).lower()", '"true"'), ("== os.getpgid(os.getppid())", "!= 0"), ('== "run" and label', '== "tab"')),
+{labels("logs")}""", ("str(bool(focus)).lower()", '"true"'), ("$(rex wait", "$(echo rex wait"), ("== os.getpgid(os.getppid())", "!= 0"), ('== "run" and label', '== "tab"')),
   "opens": (f"""rex window 9 | A right click opens a session beside the window, one key opens an agent there or goes to its pane, and an agent opens a session by its name, also by an older one
 {START}
 {BEGINS.replace("NAMES", "('roof', 'loft', 'barn')")}
 wait 1
-{clicks("barn", button=2)}
+{clicks("now", "now *▸")}
+wait 1
+{clicks("barn", "barn *now", button=2)}
 holds/20 rex capture -s $1 -b $1 | grep 'Open in a pane'
 {clicks("Open in a pane")}
 holds/20 rex block ls -s $1 --json | grep '"barn"'
