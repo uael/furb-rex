@@ -10,8 +10,8 @@ def labels(name):
   return f"""holds/20 test $(rex window list -s $1 --json | grep -c '"label": "{name}"') = 2"""
 
 def clicks(words, line="", button=0):
-  """A press on these words, in the first row with them or with that line."""
-  return f"""$ rex capture -s $1 -b $1 | awk '/{line or words}/ {{ x = index($0, "{words}") + 1; printf "\\033[<{button};%d;%dM\\033[<{button};%d;%dm", x, NR, x, NR; exit }}' | rex send -s $1 -b $1"""
+  """A press on these words, in the first row with them, or with that line and them, once one shows."""
+  return f"""holds/30 at=$(rex capture -s $1 -b $1 | awk '/{line or words}/ && (x = index($0, "{words}")) {{ printf "\\033[<{button};%d;%dM\\033[<{button};%d;%dm", x + 1, NR, x + 1, NR; exit }}'); test "$at" && printf %s "$at" | rex send -s $1 -b $1"""
 
 # A window of furb in a pane that had a name. Rex is slow for its kit, as on a full machine, and `calls` holds what it asked.
 START = r"""
@@ -86,11 +86,8 @@ run await pane('sleep 60', 'tab', label='logs')
   "opens": (f"""rex window 9 | A right click opens a session beside the window, one key opens an agent there or goes to its pane, and an agent opens a session by its name, also by an older one
 {START}
 {BEGINS.replace("NAMES", "('roof', 'loft', 'barn')")}
-wait 1
 {clicks("now", "now *▸")}
-wait 1
 {clicks("barn", "barn *now", button=2)}
-holds/20 rex capture -s $1 -b $1 | grep 'Open in a pane'
 {clicks("Open in a pane")}
 holds/20 rex block ls -s $1 --json | grep '"barn"'
 $ rex send-key -s $1 -b $1 ctrl+o
@@ -119,8 +116,6 @@ holds/20 ! rex capture -s $1 -b $1""", ('state("draft").text', "None"), ("if not
   "back": (f"""rex window 9 | Rex opens furb again where it stood when it restarts, once he said yes to it. What he wrote in init.lua stays, and a no is final
 $ mkdir -p "$HOME/.config/rex" && echo 'rex.bind("ctrl+b>c", "client.tab.new")' > "$HOME/.config/rex/init.lua"
 {START.replace("--restore=false >/dev/null 2>&1 &", ">/dev/null 2>&1 & echo $! > server")}
-holds/30 {ASKED}
-wait 1
 {clicks("no", "Open furb again")}
 {ANEW}
 wait 5
